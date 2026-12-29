@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useWebWallet } from '@/components/web-wallet/WalletContext';
@@ -31,6 +31,7 @@ const CHAINS = [
   { value: 'USDC_ETH', label: 'USDC (Ethereum)' },
   { value: 'USDC_POL', label: 'USDC (Polygon)' },
   { value: 'USDC_SOL', label: 'USDC (Solana)' },
+  { value: 'USDC_BASE', label: 'USDC (Base)' },
 ];
 
 const DIRECTIONS = [
@@ -87,9 +88,14 @@ export default function HistoryPage() {
   });
   const [showFilters, setShowFilters] = useState(false);
 
+  // A slow page load or Sync must not replace the currently selected history.
+  const historyRequest = useRef<symbol | null>(null);
+
   const fetchTransactions = useCallback(async () => {
     if (!wallet) return;
 
+    const request = Symbol('history');
+    historyRequest.current = request;
     setLoading(true);
     try {
       const options: Record<string, string | number> = {
@@ -104,6 +110,7 @@ export default function HistoryPage() {
       if (filters.toDate) options.to_date = filters.toDate;
 
       const data = await wallet.getTransactions(options);
+      if (request !== historyRequest.current) return;
 
       setTransactions(
         data.transactions.map((tx: any) => ({
@@ -120,10 +127,12 @@ export default function HistoryPage() {
       );
       setTotal(data.total || 0);
     } catch (err) {
+      if (request !== historyRequest.current) return;
       console.error('Failed to fetch transactions:', err);
       setTransactions([]);
+      setTotal(0);
     } finally {
-      setLoading(false);
+      if (request === historyRequest.current) setLoading(false);
     }
   }, [wallet, page, filters]);
 
@@ -131,16 +140,19 @@ export default function HistoryPage() {
     if (wallet && isUnlocked) {
       fetchTransactions();
     }
+    return () => {
+      historyRequest.current = null;
+    };
   }, [wallet, isUnlocked, fetchTransactions]);
 
   const handleSync = async () => {
     if (!wallet || syncing) return;
 
+    const request = historyRequest.current;
     setSyncing(true);
     try {
       await wallet.syncHistory((filters.chain || undefined) as WalletChain | undefined);
-      // Refetch after sync
-      await fetchTransactions();
+      if (request === historyRequest.current) await fetchTransactions();
     } catch (err) {
       console.error('Failed to sync history:', err);
     } finally {
