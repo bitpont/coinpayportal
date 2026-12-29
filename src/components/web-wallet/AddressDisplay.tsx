@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 interface AddressDisplayProps {
   address: string;
@@ -9,39 +9,70 @@ interface AddressDisplayProps {
   truncate?: boolean;
 }
 
-export function AddressDisplay({
+export function AddressDisplay(props: AddressDisplayProps) {
+  // A late clipboard result must only describe the address that was copied.
+  return <AddressRow key={`${props.chain}:${props.address}`} {...props} />;
+}
+
+function AddressRow({
   address,
   chain,
   label,
   truncate = true,
 }: AddressDisplayProps) {
-  const [copied, setCopied] = useState(false);
+  const [status, setStatus] = useState<'idle' | 'copying' | 'copied' | 'manual'>('idle');
+  const full = !truncate || status === 'manual';
+  const action = status === 'copied' ? 'Copied' : 'Copy';
+  const copyLabel = [action, chain?.replace('_', ' '), 'address'].filter(Boolean).join(' ');
+
+  useEffect(() => {
+    if (status !== 'copied') return;
+    const timer = setTimeout(() => setStatus('idle'), 2000);
+    return () => clearTimeout(timer);
+  }, [status]);
 
   const handleCopy = async () => {
-    await navigator.clipboard.writeText(address);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    setStatus('copying');
+    try {
+      await navigator.clipboard.writeText(address);
+      setStatus('copied');
+    } catch {
+      setStatus('manual');
+    }
   };
 
-  const displayed = truncate
-    ? `${address.slice(0, 10)}...${address.slice(-8)}`
-    : address;
-
   return (
-    <div className="flex items-center gap-2">
+    <div className={`flex items-center gap-2 ${full ? 'flex-wrap' : ''}`}>
       {chain && <ChainBadge chain={chain} />}
-      <div className="min-w-0 flex-1">
+      <div className={full ? 'grow' : 'min-w-0 flex-1'}>
         {label && <p className="text-xs text-gray-400">{label}</p>}
-        <p className="truncate font-mono text-sm text-gray-300" title={address}>
-          {displayed}
-        </p>
+        {!full && (
+          <p className="truncate font-mono text-sm text-gray-300" title={address}>
+            {address.slice(0, 10)}...{address.slice(-8)}
+          </p>
+        )}
       </div>
       <button
+        type="button"
+        aria-label={label ? `${copyLabel}, ${label}` : copyLabel}
+        disabled={status === 'copying'}
         onClick={handleCopy}
-        className="shrink-0 rounded-lg bg-white/5 px-2 py-1 text-xs text-gray-400 hover:bg-white/10 hover:text-white transition-colors"
+        className={`shrink-0 rounded-lg bg-white/5 text-xs text-gray-400 hover:bg-white/10 hover:text-white transition-colors ${
+          full ? 'ml-auto h-10 px-3' : 'px-2 py-1'
+        }`}
       >
-        {copied ? 'Copied' : 'Copy'}
+        {action}
       </button>
+      {full && (
+        <p className="w-full select-all whitespace-normal break-all font-mono text-sm text-gray-300">
+          {address}
+        </p>
+      )}
+      <p role="status" className={status === 'manual' ? 'w-full text-xs text-amber-300' : 'sr-only'}>
+        {status === 'manual'
+          ? 'Copy unavailable. Select the full address and copy it manually.'
+          : status === 'copied' ? 'Address copied.' : ''}
+      </p>
     </div>
   );
 }
