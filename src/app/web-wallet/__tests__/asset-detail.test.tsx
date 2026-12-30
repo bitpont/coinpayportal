@@ -920,12 +920,19 @@ describe('AssetDetailPage – Receive tab', () => {
     );
     expect(links[2]).toHaveAccessibleName(`Browse other networks for ${name}`);
     const destination = bridge.split('/').slice(-2).join('/');
+    const swapAnchor = chain === 'USDC_BASE' ? '#swap-workspace' : '';
+    const bridgeAnchor = chain === 'USDC_BASE' || chain === 'USDC_SOL' ? '#sourceToken' : '';
     expect(links.map((link) => link.getAttribute('href'))).toEqual([
-      `https://www.bitpont.com/swap/${swap}/`,
-      `https://www.bitpont.com/bridge/${bridge}/`,
+      `https://www.bitpont.com/swap/${swap}/${swapAnchor}`,
+      `https://www.bitpont.com/bridge/${bridge}/${bridgeAnchor}`,
       `https://www.bitpont.com/bridge/tokens/${destination}/receive/`,
     ]);
+    expect(summary).toHaveClass('min-h-11');
+    expect(panel).toHaveTextContent(/connected wallet/i);
+    expect(panel).toHaveTextContent(/receiving address/i);
+    expect(panel).toHaveTextContent(/preset amount/i);
     for (const link of links) {
+      expect(link).toHaveClass('min-h-11');
       expect(link).toHaveAttribute('rel', 'noopener noreferrer');
       expect(link).toHaveAttribute('target', '_blank');
     }
