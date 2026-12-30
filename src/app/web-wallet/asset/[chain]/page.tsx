@@ -1632,28 +1632,32 @@ function ReceiveOptions({ market }: { market: ReceiveMarket }) {
   const destination = BITPONT_NETWORKS[network];
   const source = network === 'base' ? BITPONT_NETWORKS.solana : BITPONT_NETWORKS.base;
   const output = token.toLowerCase();
-  const swap = `https://www.bitpont.com/swap/${destination.swap}${swapFrom.toLowerCase()}/${output}/`;
-  const bridge = `https://www.bitpont.com/bridge/${source.bridge}/usdc/${destination.bridge}/${output}/`;
+  // Keep the 11 destinations intact. Only jump to forms checked on these routes.
+  const baseUsdc = network === 'base' && token === 'USDC';
+  const swapAnchor = baseUsdc ? '#swap-workspace' : '';
+  const bridgeAnchor = baseUsdc || (network === 'solana' && token === 'USDC') ? '#sourceToken' : '';
+  const swap = `https://www.bitpont.com/swap/${destination.swap}${swapFrom.toLowerCase()}/${output}/${swapAnchor}`;
+  const bridge = `https://www.bitpont.com/bridge/${source.bridge}/usdc/${destination.bridge}/${output}/${bridgeAnchor}`;
   const incoming = `https://www.bitpont.com/bridge/tokens/${destination.bridge}/${output}/receive/`;
 
   return (
-    <details className="rounded-lg border border-white/10 p-3 text-sm text-gray-300">
-      <summary className="cursor-pointer font-medium text-white">
+    <details className="rounded-lg border border-white/10 px-3 text-sm text-gray-300">
+      <summary className="min-h-11 cursor-pointer py-3 font-medium text-white">
         Need {token} on {destination.name}?
       </summary>
-      <p className="mt-2 text-xs">
-        Already have {token} on {destination.name}? Use the address below. These links open
-        Bitpont, a third party that may charge a fee. Choose your input there. Your address
-        stays here. Check the output token, network, recipient and minimum received before approving.
+      <p className="text-xs">
+        Already have {token} on {destination.name}? Use the address below. Bitpont is a third party that may charge a fee.
+        Your address stays here. For swaps, check the connected wallet. For bridges, verify the receiving address.
+        Replace any preset amount and check the network, token, gas and minimum received before approving.
       </p>
-      <div className="mt-3 flex flex-wrap gap-3 text-purple-300">
-        <a className="underline" href={swap} target="_blank" rel="noopener noreferrer">
+      <div className="mt-2 flex flex-wrap gap-2 pb-2 text-purple-300">
+        <a className="flex min-h-11 items-center underline" href={swap} target="_blank" rel="noopener noreferrer">
           Swap {swapFrom} for {token}
         </a>
-        <a className="underline" href={bridge} target="_blank" rel="noopener noreferrer">
+        <a className="flex min-h-11 items-center underline" href={bridge} target="_blank" rel="noopener noreferrer">
           Bridge USDC from {source.name}{token !== 'USDC' && ` for ${token}`}
         </a>
-        <a className="underline" href={incoming} target="_blank" rel="noopener noreferrer">
+        <a className="flex min-h-11 items-center underline" href={incoming} target="_blank" rel="noopener noreferrer">
           Browse other networks for {token} on {destination.name}
         </a>
       </div>
