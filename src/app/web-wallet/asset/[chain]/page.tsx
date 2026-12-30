@@ -620,18 +620,18 @@ function AssetDetailView({ chain }: { chain: WalletChain }) {
 
         {/* Header */}
         <div className="rounded-2xl bg-gradient-to-br from-purple-600/20 to-pink-600/20 border border-purple-500/20 p-6">
-          <div className="flex items-center gap-3 mb-4">
+          <div className="flex flex-wrap items-center gap-3 mb-4">
             <ChainBadge chain={chain} />
-            <h1 className="text-2xl font-bold text-white">{chainName}</h1>
+            <h1 className="max-w-full break-words text-2xl font-bold text-white">{chainName}</h1>
           </div>
           {loadingBalance ? (
             <div className="space-y-2">
-              <div className="h-10 w-48 bg-white/10 rounded-lg animate-pulse" />
-              <div className="h-5 w-24 bg-white/10 rounded-lg animate-pulse" />
+              <div className="h-10 w-48 max-w-full bg-white/10 rounded-lg animate-pulse" />
+              <div className="h-5 w-24 max-w-full bg-white/10 rounded-lg animate-pulse" />
             </div>
           ) : (
             <>
-              <p className="text-3xl font-bold text-white">
+              <p className="break-words text-3xl font-bold text-white">
                 {totalBalance} {chainSymbol}
               </p>
               {chain === 'LN' && (
@@ -639,7 +639,7 @@ function AssetDetailView({ chain }: { chain: WalletChain }) {
                   Native: {Math.round((parseFloat(totalBalance || '0') || 0) * 100_000_000).toLocaleString('en-US')} sats
                 </p>
               )}
-              <p className="text-sm text-gray-400 mt-1">
+              <p className="break-words text-sm text-gray-400 mt-1">
                 ≈ {SUPPORTED_FIAT_CURRENCIES.find(c => c.code === displayCurrency)?.symbol}{displayFiatValue.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {displayCurrency}
               </p>
             </>
@@ -647,7 +647,7 @@ function AssetDetailView({ chain }: { chain: WalletChain }) {
         </div>
 
         {/* Tabs */}
-        <div className="flex rounded-xl border border-white/10 bg-white/5 p-1">
+        <div className="flex flex-wrap rounded-xl border border-white/10 bg-white/5 p-1">
           {tabs.map((tab) => (
             <button
               key={tab.id}
