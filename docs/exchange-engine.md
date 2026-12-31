@@ -89,6 +89,7 @@ whichever comes first. A stale quote is refused (`409 quote_expired`).
 | Env | Default | Meaning |
 |---|---|---|
 | `EXCHANGE_ENGINE_ENABLED` | unset (off) | `internal` = allowlisted wallets only, `true` = public |
+| `EXCHANGE_BITPONT_REVIEW` | unset (off) | `true` offers a separate Solana comparison in Swap. Add `bitpont` to `EXCHANGE_DISABLED_PROVIDERS` to suspend it. |
 | `EXCHANGE_INTERNAL_WALLETS` | none | Comma-separated wallet ids admitted in `internal` mode |
 | `EXCHANGE_FEE_ENABLED` | unset (off) | `true` charges the CoinPay swap fee |
 | `EXCHANGE_FEE_BPS_FREE` / `EXCHANGE_FEE_BPS_PAID` | 200 / 100 | Fee in basis points per tier (max 500) |
@@ -104,6 +105,26 @@ whichever comes first. A stale quote is refused (`409 quote_expired`).
 
 Country comes from `cf-ipcountry` only when `TRUST_VENDOR_IP_HEADERS=true`.
 Unknown country is allowed for crypto and refused for fiat.
+
+### Optional external Solana swap
+
+The web wallet can offer **Compare on Bitpont** for both directions between
+SOL, USDC_SOL and USDT_SOL. Regular quotes only indicate eligibility. Selecting
+Compare calls the same quotes endpoint with `bitpontReview: true`. The server
+rechecks policy and sends only the Solana mints, amount and 50 bps slippage
+to Bitpont. It returns an estimate valid for at most 20 seconds, separate
+from the ranked quotes. No wallet address or CoinPay order is sent.
+
+The user can open the selected market, e.g. [SOL to USDC](https://www.bitpont.com/swap/sol/usdc/),
+re-enter the amount and review a new quote with a compatible wallet. This is
+an external swap. Bitpont can earn its [platform fee](https://www.bitpont.com/fees/).
+The preview requires the 40 bps fee and a ready collection account. CoinPay
+does not execute, charge for or track this separate swap. Existing CoinPay
+orders and their fee transfers are unchanged.
+
+To check the six live estimates, set `BITPONT_LIVE_TEST=true` and run
+`pnpm exec vitest run src/app/api/exchange/quotes/bitpont.test.ts`.
+The test requests quotes only.
 
 ## Launch gate (not engineering)
 

@@ -33,5 +33,17 @@ describe('wallet exchange methods', () => {
   it('only plain-send providers are executable by the web wallet', () => {
     expect(isWalletExecutable('changenow')).toBe(true);
     expect(isWalletExecutable('thorchain')).toBe(false);
+    expect(isWalletExecutable('bitpont')).toBe(false);
+  });
+
+  it('keeps an explicit Bitpont comparison out of the executable list', async () => {
+    const bitpontReview = { expected: '61', minimum: '60.695', fee: '0.24498', feeSymbol: 'USDC', expiresAt: 123 };
+    const sdk = createExchangeMethods({ request: vi.fn().mockResolvedValueOnce({ bitpontAvailable: true })
+      .mockResolvedValueOnce({ bitpontReview }) } as unknown as WalletAPIClient);
+    const params = { from: 'SOL', to: 'USDC_SOL', amount: '1' };
+    expect((await sdk.getExchangeQuotes(params)).bitpontAvailable).toBe(true);
+    expect(await sdk.getExchangeQuotes({ ...params, bitpontReview: true })).toMatchObject({
+      quotes: [], bitpontReview,
+    });
   });
 });

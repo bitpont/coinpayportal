@@ -12,6 +12,7 @@ import { getClientIp } from '@/lib/web-wallet/client-ip';
 import { errorResponse, exchangeSupabase, guardAnonymous, guardEnabled, json, requestCountry } from '@/lib/exchange/http';
 import { parseQuoteRequest, quoteAndStore } from '@/lib/exchange/orders';
 import { resolveWalletTier } from '@/lib/exchange/fee';
+import { canReviewBitpont, reviewBitpont } from '@/lib/exchange/bitpont';
 
 export async function POST(request: NextRequest) {
   const off = guardEnabled();
@@ -33,12 +34,20 @@ export async function POST(request: NextRequest) {
 
   try {
     const req = parseQuoteRequest(body ?? {}, requestCountry(request));
+    // Only on explicit request. No Bitpont traffic on the normal quote path.
+    if (body.bitpontReview === true) {
+      return json({
+        quotes: [], unavailable: [], bitpontReview: await reviewBitpont(req),
+        disclosure: 'Separate swap on Bitpont. Refresh the quote and sign there.',
+      });
+    }
     // Signed by a wallet linked to a paid account: the paid-tier fee. Anyone else: free tier.
     const supabase = exchangeSupabase();
     const tier = await resolveWalletTier(supabase, gate.walletId);
     const result = await quoteAndStore(supabase, req, tier);
     return json({
       requestId: result.requestId,
+      ...(canReviewBitpont(req) ? { bitpontAvailable: true } : {}),
       policyVersion: result.policyVersion,
       quotes: result.quotes.map((q) => ({
         id: q.id,

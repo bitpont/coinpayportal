@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { ChainSelector } from './ChainSelector';
 import { AmountInput } from './AmountInput';
+import { BitpontComparison } from './BitpontComparison';
 import { useWebWallet } from './WalletContext';
 import { type FiatCurrency, getFiatSymbol } from '@/lib/web-wallet/settings';
 import {
@@ -116,6 +117,7 @@ export function SwapForm({ walletId, addresses, balances, displayCurrency = 'USD
   const [amount, setAmount] = useState('');
   const [quote, setQuote] = useState<Quote | null>(null);
   const [quoteSet, setQuoteSet] = useState<QuoteSet | null>(null);
+  const [bitpontAvailable, setBitpontAvailable] = useState(false);
   const [swap, setSwap] = useState<SwapResult | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -152,7 +154,7 @@ export function SwapForm({ walletId, addresses, balances, displayCurrency = 'USD
   }, [fromCoin, displayCurrency]);
 
   // Debounced quote fetch
-  const fetchQuote = useCallback(async () => {
+  const fetchQuote = useCallback(async (signal: AbortSignal) => {
     if (!fromCoin || !toCoin || !amount || parseFloat(amount) <= 0) {
       setQuote(null);
       return;
@@ -173,6 +175,8 @@ export function SwapForm({ walletId, addresses, balances, displayCurrency = 'USD
     }
     try {
       const data = await wallet.getExchangeQuotes({ from: fromCoin, to: toCoin, amount });
+      if (signal.aborted) return;
+      setBitpontAvailable(data.bitpontAvailable === true);
       const usable = data.quotes.filter((q) => isWalletExecutable(q.provider));
       if (usable.length === 0) {
         const why = data.unavailable.map((u) => `${PROVIDER_LABELS[u.provider] ?? u.provider}: ${u.reason}`).join('; ');
@@ -187,18 +191,27 @@ export function SwapForm({ walletId, addresses, balances, displayCurrency = 'USD
         setQuoteSet({ chosen, better, disclosure: data.disclosure });
       }
     } catch (err: any) {
+      if (signal.aborted) return;
       setError(err?.message || 'Failed to get quote');
       setQuote(null);
       setQuoteSet(null);
     } finally {
-      setLoading(false);
+      if (!signal.aborted) setLoading(false);
     }
   }, [fromCoin, toCoin, amount, wallet]);
 
   // Fetch quote when inputs change (debounced)
   useEffect(() => {
-    const timer = setTimeout(fetchQuote, 500);
-    return () => clearTimeout(timer);
+    const controller = new AbortController();
+    setBitpontAvailable(false);
+    setQuoteSet(null);
+    setQuote(null);
+    setLoading(false);
+    const timer = setTimeout(() => fetchQuote(controller.signal), 500);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
   }, [fetchQuote]);
 
   // Go to password step
@@ -678,6 +691,16 @@ export function SwapForm({ walletId, addresses, balances, displayCurrency = 'USD
          loading ? 'Loading...' : 
          'Continue'}
       </button>
+
+      {bitpontAvailable && wallet && (
+        <BitpontComparison
+          key={`${walletId}:${fromCoin}:${toCoin}:${amount}`}
+          from={fromCoin} to={toCoin} amount={amount}
+          request={async () => (await wallet.getExchangeQuotes({
+            from: fromCoin, to: toCoin, amount, bitpontReview: true,
+          })).bitpontReview}
+        />
+      )}
 
       {quoteSet?.better && (
         <p className="text-xs text-gray-400">

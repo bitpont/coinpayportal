@@ -7,6 +7,7 @@
  */
 
 import type { WalletAPIClient } from './client';
+import type { BitpontReview } from '../exchange/bitpont';
 
 export interface ExchangeQuote {
   id: string;
@@ -33,6 +34,8 @@ export interface ExchangePlanFee {
 }
 
 export interface ExchangeQuotesResult {
+  bitpontAvailable?: boolean;
+  bitpontReview?: BitpontReview;
   quotes: ExchangeQuote[];
   unavailable: Array<{ provider: string; reason: string; code: string }>;
   disclosure: string;
@@ -72,14 +75,18 @@ export function isWalletExecutable(provider: string): boolean {
 
 export function createExchangeMethods(client: WalletAPIClient) {
   return {
-    async getExchangeQuotes(params: { from: string; to: string; amount: string; destinationAddress?: string }): Promise<ExchangeQuotesResult> {
+    async getExchangeQuotes(params: { from: string; to: string; amount: string; destinationAddress?: string; bitpontReview?: true }): Promise<ExchangeQuotesResult> {
       const data = await client.request<any>({
         method: 'POST',
         path: '/api/exchange/quotes',
         body: params,
         authenticated: true,
       });
-      return { quotes: data.quotes ?? [], unavailable: data.unavailable ?? [], disclosure: data.disclosure ?? '' };
+      return {
+        quotes: data.quotes ?? [], unavailable: data.unavailable ?? [], disclosure: data.disclosure ?? '',
+        ...(data.bitpontAvailable ? { bitpontAvailable: true } : {}),
+        ...(data.bitpontReview ? { bitpontReview: data.bitpontReview } : {}),
+      };
     },
 
     async createExchangeOrder(params: { quoteId: string; destinationAddress: string; refundAddress?: string; idempotencyKey: string }): Promise<ExchangeOrder> {

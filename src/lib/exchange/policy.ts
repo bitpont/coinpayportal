@@ -100,6 +100,6 @@ export function evaluatePolicy(input: PolicyInput): PolicyDecision {
   return { allow: true, version: POLICY_VERSION, reason: 'ok' };
 }
 
-export function isProviderEnabled(provider: ExchangeProviderId): boolean {
+export function isProviderEnabled(provider: ExchangeProviderId | 'bitpont'): boolean {
   return !envList('EXCHANGE_DISABLED_PROVIDERS').includes(provider.toUpperCase());
 }
